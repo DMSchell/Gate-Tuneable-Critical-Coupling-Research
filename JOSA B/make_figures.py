@@ -52,7 +52,7 @@ ax2.set_xlim(2978, 3022); ax2.set_ylim(0, 1.05); ax2.set_xticks([2980, 2990, 300
 ax2.set_xlabel('Wavelength $\\lambda$ (nm)'); ax2.set_ylabel('Absorption $A$'); letter(ax2, 'b', -0.15)
 ax3 = fig.add_subplot(gs[1, 1]); sb = RC['spectra']['stopband']
 ax3.plot(np.array(sb['wl']) / 1000, sb['R'], color=CA, lw=1.3); ax3.set_xlim(2.2, 3.9); ax3.set_ylim(0, 1.05); ax3.set_xticks([2.4, 2.8, 3.2, 3.6])
-ax3.set_xlabel('Wavelength $\\lambda$ (µm)'); ax3.set_ylabel('Reflectance $R$ (62.3 V)')
+ax3.set_xlabel('Wavelength $\\lambda$ (µm)'); ax3.set_ylabel('Reflectance $R$')
 ax3.annotate('defect resonance\n($\\lambda_{\\rm on}$, $R\\approx0$)', xy=(lamOn / 1000 + 0.01, 0.03), xytext=(3.12, 0.22), color='k',
              arrowprops=dict(arrowstyle='-', color='#333', lw=0.7, shrinkA=0, shrinkB=0))
 letter(ax3, 'c', -0.22)
