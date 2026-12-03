@@ -11,7 +11,7 @@
   <div class="main">
     <div class="card">
       <h1>1-D photonic crystal — transfer matrix method</h1>
-      <p class="subtitle">Characteristic-matrix TMM (Born &amp; Wolf; Yeh, <em>Optical Waves in Layered Media</em>). Reflectance, transmittance and absorption vs. wavelength.</p>
+      <p class="subtitle">Characteristic-matrix TMM. Reflectance, transmittance and absorption vs. wavelength.</p>
       <svg id="chart" width="100%" viewBox="0 0 720 340"></svg>
       <div class="legend">
         <span><span class="swatch" style="background:var(--accent-r)"></span>Reflectance R</span>
@@ -28,17 +28,17 @@
 
     <div class="card">
       <h2>Gate-voltage sweep</h2>
-      <p class="subtitle">Sweeps V_g on one graphene layer in the layer list at right, holding every other layer (mirrors, other layers, global params) exactly as configured.</p>
+      <p class="subtitle">Sweeps V_g on one gate pair (both sheets, self-consistently) or one unpaired legacy sheet, holding every other layer and global parameter exactly as configured.</p>
 
       <div class="field-row">
-        <div><label>Graphene layer to sweep</label>
+        <div><label>Gate to sweep</label>
           <select id="vg-layer-select"></select>
         </div>
-        <div><label>Probe / peak-search λ (nm)</label><input type="number" id="vg_wl_probe" value="3000.2" step="1"></div>
+        <div><label>Probe / peak-search λ (nm)</label><input type="number" id="vg_wl_probe" value="3000" step="1"></div>
       </div>
       <div class="field-row">
         <div><label>V_g min (V)</label><input type="number" id="vg_min" value="0" step="1"></div>
-        <div><label>V_g max (V)</label><input type="number" id="vg_max" value="100" step="1"></div>
+        <div><label>V_g max (V)</label><input type="number" id="vg_max" value="180" step="1"></div>
         <div><label># of V_g points</label><input type="number" id="vg_pts" value="50" step="1" min="2"></div>
       </div>
       <div class="field-row" style="grid-template-columns: 1fr;">
@@ -64,14 +64,154 @@
       <div class="probe-row">
         <label style="margin:0; white-space:nowrap;">Inspect V_g</label>
         <input type="range" id="vg-probe-slider" min="0" max="1" value="0" step="1" disabled>
-        <span id="vg-probe-value" style="font-size:13px; font-family:monospace; min-width:220px; text-align:right;">run a sweep first</span>
+        <span id="vg-probe-value" style="font-size:13px; font-family:monospace; min-width:300px; text-align:right;">run a sweep first</span>
       </div>
       <div class="readout" id="vg-readout">Set parameters above and press "Run V_g sweep."</div>
+
+      <!-- paper Fig. 2b: same sweep, log axis -->
+      <svg id="vg-log-chart" width="100%" viewBox="0 0 720 260" style="margin-top:12px;"></svg>
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--accent-a); border-top:1px dashed var(--accent-a); height:0"></span>1 − A (= R + T)</span>
+        <span><span class="swatch" style="background:var(--accent-t)"></span>Transmittance T</span>
+        <span><span class="swatch" style="background:var(--accent-r)"></span>Reflectance R</span>
+        <span style="color:var(--text-muted)">log scale — paper Fig. 2b</span>
+      </div>
     </div>
 
     <div class="card">
       <h2>Beam diagram at probe wavelength</h2>
       <svg id="diagram" width="100%" viewBox="0 0 720 160"></svg>
+    </div>
+
+    <!-- ===== Figures from the paper (paper-figures.js) ===== -->
+    <!-- All of these use the gate, V_g min/max and probe λ / search window from the V_g sweep card.
+         V_on = the gate's V_g in the layer list; λ_on = the absorption peak at V_on. -->
+
+    <div class="card">
+      <h2>Field profile — paper Fig. 1a</h2>
+      <p class="subtitle">|E|²/|E₀|² along the stack (s-pol, incident amplitude 1), with the layers shaded as in the beam diagram. Shows the active sheet at the antinode and the gate sheet at a node.</p>
+      <div class="field-row">
+        <div><label>λ (nm) — blank = resonance at V_g</label><input type="number" id="pf-field-wl" placeholder="auto" step="0.001"></div>
+        <div><label>V_g (V) — blank = V_on from the layer list</label><input type="number" id="pf-field-vg" placeholder="auto" step="0.1"></div>
+      </div>
+      <button class="primary" id="pf-field-btn" style="margin-top:6px;">Compute field</button>
+      <span class="status" id="pf-field-status"></span>
+      <svg id="pf-field-chart" width="100%" viewBox="0 0 720 300" style="margin-top:12px;"></svg>
+      <div class="legend">
+        <span><span class="swatch" style="background:#1c2430"></span>|E|²/|E₀|²</span>
+        <span><span class="swatch" style="background:#111"></span>active sheet</span>
+        <span><span class="swatch" style="background:#111; border-top:1px dashed #111; height:0"></span>gate sheet (role B)</span>
+      </div>
+      <div class="readout" id="pf-field-readout">Press "Compute field."</div>
+    </div>
+
+    <div class="card">
+      <h2>Absorption spectra at several V_g — paper Fig. 1b</h2>
+      <p class="subtitle">A(λ) for a list of gate voltages on the selected gate. Blank fields default to V_g min, V_on, V_g max and λ_on ± 20 nm.</p>
+      <div class="field-row">
+        <div><label>V_g values (V), comma-separated</label><input type="text" id="pf-spec-vgs" placeholder="auto: min, V_on, max"></div>
+        <div><label># of λ points</label><input type="number" id="pf-spec-pts" value="400" step="50" min="10"></div>
+      </div>
+      <div class="field-row">
+        <div><label>λ min (nm)</label><input type="number" id="pf-spec-wlmin" placeholder="auto" step="1"></div>
+        <div><label>λ max (nm)</label><input type="number" id="pf-spec-wlmax" placeholder="auto" step="1"></div>
+      </div>
+      <button class="primary" id="pf-spec-btn" style="margin-top:6px;">Compute spectra</button>
+      <span class="status" id="pf-spec-status"></span>
+      <svg id="pf-spec-chart" width="100%" viewBox="0 0 720 300" style="margin-top:12px;"></svg>
+      <div class="legend" id="pf-spec-legend"></div>
+      <div class="readout" id="pf-spec-readout">Press "Compute spectra."</div>
+    </div>
+
+    <div class="card">
+      <h2>Coupled-mode check — paper Fig. 2c</h2>
+      <p class="subtitle">γe from the transmission linewidth of the lossless cavity (all graphene removed); γe + δ from the absorption linewidth at each V_g; then A_CMT = 4x/(1+x)² with x = δ/γe. Left axis δ/γe, right axis |A_TMM − A_CMT|.</p>
+      <div class="field-row">
+        <div><label># of V_g points</label><input type="number" id="pf-cmt-pts" value="19" step="1" min="3"></div>
+        <div></div>
+      </div>
+      <button class="primary" id="pf-cmt-btn" style="margin-top:6px;">Run CMT check</button>
+      <span class="status" id="pf-cmt-status"></span>
+      <svg id="pf-cmt-chart" width="100%" viewBox="0 0 720 300" style="margin-top:12px;"></svg>
+      <div class="legend">
+        <span><span class="swatch" style="background:#1c2430"></span>δ/γe from linewidths (left)</span>
+        <span><span class="swatch" style="width:7px; height:7px; border:1.5px solid var(--accent-t); background:transparent; border-radius:1px"></span>|A_TMM − A_CMT| (right, log)</span>
+        <span><span class="swatch" style="background:var(--accent-a); border-top:1px dashed var(--accent-a); height:0"></span>δ = γe</span>
+      </div>
+      <div class="readout" id="pf-cmt-readout">Press "Run CMT check."</div>
+    </div>
+
+    <div class="card">
+      <h2>Fixed wavelength vs. re-located peak — paper Fig. 3a</h2>
+      <p class="subtitle">A(V_g) at λ_on (what a single-frequency source sees) and with the absorption peak re-found at each bias.</p>
+      <div class="field-row">
+        <div><label>λ_on (nm) — blank = resonance at V_on</label><input type="number" id="pf-onoff-wl" placeholder="auto" step="0.001"></div>
+        <div><label># of V_g points</label><input type="number" id="pf-onoff-pts" value="37" step="1" min="3"></div>
+      </div>
+      <button class="primary" id="pf-onoff-btn" style="margin-top:6px;">Run</button>
+      <span class="status" id="pf-onoff-status"></span>
+      <svg id="pf-onoff-chart" width="100%" viewBox="0 0 720 300" style="margin-top:12px;"></svg>
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--accent-t)"></span>A at fixed λ_on</span>
+        <span><span class="swatch" style="background:var(--accent-a); border-top:1px dashed var(--accent-a); height:0"></span>A, peak re-located at each bias</span>
+      </div>
+      <div class="readout" id="pf-onoff-readout">Press "Run."</div>
+    </div>
+
+    <div class="card">
+      <h2>Angle of incidence — paper Fig. 3b</h2>
+      <p class="subtitle">A vs. θ at V_on, at the normal-incidence λ_on (fixed) and with λ re-tuned to the peak at each angle, for both polarizations. Ignores the global angle setting.</p>
+      <div class="field-row">
+        <div><label>θ max (°)</label><input type="number" id="pf-angle-max" value="12" step="1"></div>
+        <div><label># of angles</label><input type="number" id="pf-angle-pts" value="25" step="1" min="3"></div>
+      </div>
+      <button class="primary" id="pf-angle-btn" style="margin-top:6px;">Run angle sweep</button>
+      <span class="status" id="pf-angle-status"></span>
+      <svg id="pf-angle-chart" width="100%" viewBox="0 0 720 300" style="margin-top:12px;"></svg>
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--accent-t)"></span>s, fixed λ_on</span>
+        <span><span class="swatch" style="width:7px; height:7px; border:1.5px solid #1c2430; background:transparent; border-radius:50%"></span>p, fixed λ_on</span>
+        <span><span class="swatch" style="background:var(--accent-a); border-top:1px dashed var(--accent-a); height:0"></span>s, re-tuned</span>
+        <span><span class="swatch" style="width:7px; height:7px; border:1.5px solid var(--accent-a); background:var(--accent-a); border-radius:1px"></span>p, re-tuned</span>
+      </div>
+      <div class="readout" id="pf-angle-readout">Press "Run angle sweep."</div>
+    </div>
+
+    <div class="card">
+      <h2>Defect-layer thickness error — paper Fig. 3c</h2>
+      <p class="subtitle">A at fixed λ_on vs. a fractional error applied to the defect layers (default: both halves of the defect — the back half is the gate oxide, so C_g changes too). Optionally re-optimizes V_g at each thickness.</p>
+      <div class="field-row">
+        <div><label>Error span ± (%)</label><input type="number" id="pf-thick-span" value="1.5" step="0.25"></div>
+        <div><label># of points</label><input type="number" id="pf-thick-pts" value="13" step="2" min="3"></div>
+      </div>
+      <div class="field-row">
+        <div><label>Layers to scale (numbers) — blank = auto</label><input type="text" id="pf-thick-layers" placeholder="auto: defect halves"></div>
+        <div><label>&nbsp;</label>
+          <label style="display:flex; align-items:center; gap:6px; margin:0; padding:7px 0;"><input type="checkbox" id="pf-thick-best"> also find the best V_g (slow)</label>
+        </div>
+      </div>
+      <button class="primary" id="pf-thick-btn" style="margin-top:6px;">Run thickness sweep</button>
+      <span class="status" id="pf-thick-status"></span>
+      <svg id="pf-thick-chart" width="100%" viewBox="0 0 720 300" style="margin-top:12px;"></svg>
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--accent-t)"></span>A at V_on, fixed λ_on</span>
+        <span><span class="swatch" style="background:var(--accent-a); border-top:1px dashed var(--accent-a); height:0"></span>A at the best V_g, fixed λ_on</span>
+      </div>
+      <div class="readout" id="pf-thick-readout">Press "Run thickness sweep."</div>
+    </div>
+
+    <div class="card">
+      <h2>Residual doping — paper Fig. 3d</h2>
+      <p class="subtitle">Tracked A(V_g) with the same residual doping n₀ on both sheets of the selected pair (electrons positive). The layer list is left as it is.</p>
+      <div class="field-row">
+        <div><label>n₀ values (10¹² cm⁻²), comma-separated</label><input type="text" id="pf-dop-list" value="0, 1, -1"></div>
+        <div><label># of V_g points</label><input type="number" id="pf-dop-pts" value="25" step="1" min="3"></div>
+      </div>
+      <button class="primary" id="pf-dop-btn" style="margin-top:6px;">Run doping sweep</button>
+      <span class="status" id="pf-dop-status"></span>
+      <svg id="pf-dop-chart" width="100%" viewBox="0 0 720 300" style="margin-top:12px;"></svg>
+      <div class="legend" id="pf-dop-legend"></div>
+      <div class="readout" id="pf-dop-readout">Press "Run doping sweep."</div>
     </div>
   </div>
 
@@ -95,15 +235,16 @@
         </div>
         <div><label>λ points</label><input type="number" id="wl_pts" value="4000" step="50"></div>
       </details>
-      
+
       <details id="graphene-details">
         <summary>Graphene gate &amp; material parameters</summary>
+        <p class="hint">Gate pairs take their oxide from the layers between the two sheets (set ε_DC on those layers). t_ox and V_Dirac here apply only to unpaired, legacy sheets.</p>
         <div class="field-row">
           <div><label>ε_ox (SiO₂)</label><input type="number" id="gr_epsOx" value="3.9" step="0.1"></div>
-          <div><label>t_ox (nm)</label><input type="number" id="gr_tox" value="285" step="5"></div>
+          <div><label>t_ox (nm) — unpaired sheets</label><input type="number" id="gr_tox" value="285" step="5"></div>
         </div>
         <div class="field-row">
-          <div><label>V_Dirac (V)</label><input type="number" id="gr_vdirac" value="0" step="1"></div>
+          <div><label>V_Dirac (V) — unpaired sheets</label><input type="number" id="gr_vdirac" value="0" step="1"></div>
           <div><label>Temperature (K)</label><input type="number" id="gr_TK" value="300" step="10"></div>
         </div>
         <div class="field-row">
@@ -137,7 +278,32 @@
   </div>
 </div>
 
-<script src="tmm-physics.js"></script>
-<script src="app.js"></script>
+<script src="js/physics/complex.js"></script>
+<script src="js/physics/constants.js"></script>
+<script src="js/physics/graphene-conductivity.js"></script>
+<script src="js/physics/tmm-solver.js"></script>
+<script src="js/physics/field-absorption.js"></script>
+<script src="js/physics/gate-pairs.js"></script>
+<script src="js/app/state.js"></script>
+<script src="js/app/layers-ui.js"></script>
+<script src="js/app/presets.js"></script>
+<script src="js/app/helpers.js"></script>
+<script src="js/app/spectrum-chart.js"></script>
+<script src="js/app/vg-sweep.js"></script>
+<script src="js/app/diagram.js"></script>
+<script src="js/app/readout.js"></script>
+<script src="js/app/calculate.js"></script>
+<script src="js/app/validation.js"></script>
+<script src="js/app/main.js"></script>
+<script src="js/paper-figures/core.js"></script>
+<script src="js/paper-figures/fig1a-field.js"></script>
+<script src="js/paper-figures/fig1b-spectra.js"></script>
+<script src="js/paper-figures/fig2b-vg-log.js"></script>
+<script src="js/paper-figures/fig2c-cmt.js"></script>
+<script src="js/paper-figures/fig3a-on-off.js"></script>
+<script src="js/paper-figures/fig3b-angle.js"></script>
+<script src="js/paper-figures/fig3c-thickness.js"></script>
+<script src="js/paper-figures/fig3d-doping.js"></script>
+<script src="js/paper-figures/init.js"></script>
 </body>
 </html>

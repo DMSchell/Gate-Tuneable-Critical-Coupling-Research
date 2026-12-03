@@ -1,0 +1,6 @@
+manuscript/
+__pycache__/
+*.pyc
+JOSA B/sim/log_*.txt
+.DS_Store
+Thumbs.db
